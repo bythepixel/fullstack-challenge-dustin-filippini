@@ -12,10 +12,12 @@ class OpenWeatherClient implements WeatherClient
 {
     private string $apiKey;
     private string $units;
+    private int $ttl;
 
     public function __construct() {
         $this->apiKey = config('weather.openweather.api_key');
         $this->units = config('weather.units');
+        $this->ttl = config('weather.ttl', 600);
     }
 
     /**
@@ -25,7 +27,7 @@ class OpenWeatherClient implements WeatherClient
      */
     private function createOpenWeatherMapClient(): OpenWeatherMap
     {
-        return new OpenWeatherMap($this->apiKey, new Client(), new HttpFactory());
+        return new OpenWeatherMap($this->apiKey, new Client(), new HttpFactory(), app('cache.psr6'), $this->ttl);
     }
 
     /**
