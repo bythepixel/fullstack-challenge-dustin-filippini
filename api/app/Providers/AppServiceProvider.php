@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\OpenWeatherClient;
+use App\Services\WeatherClient;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -11,9 +13,14 @@ class AppServiceProvider extends ServiceProvider
      *
      * @return void
      */
-    public function register()
+    public function register(): void
     {
-        //
+        $weatherProvider = config('weather.provider');
+        switch ($weatherProvider) {
+            case 'openweather':
+            default:
+                $this->app->bind(WeatherClient::class, OpenWeatherClient::class);
+        }
     }
 
     /**
@@ -21,7 +28,7 @@ class AppServiceProvider extends ServiceProvider
      *
      * @return void
      */
-    public function boot()
+    public function boot(): void
     {
         //
     }

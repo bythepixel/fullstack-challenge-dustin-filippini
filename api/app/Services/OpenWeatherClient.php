@@ -8,7 +8,7 @@ use Cmfcmf\OpenWeatherMap\Exception as OWMException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\HttpFactory;
 
-class OpenWeatherClient //implements WeatherClient
+class OpenWeatherClient implements WeatherClient
 {
     private string $apiKey;
     private string $units;
@@ -56,16 +56,25 @@ class OpenWeatherClient //implements WeatherClient
      * @param float $lon
      * @return CurrentWeatherData
      */
-    public function getCurrentByLatLon(float $lat, float $lon): CurrentWeatherData {
+    public function getCurrentByLatLon(float $lat, float $lon): CurrentWeatherData
+    {
         $json = $this->getCurrentRaw($lat, $lon);
         $data = json_decode($json);
 
         if (is_string($data)) {
-            return CurrentWeatherData::from(['error' => $data]);
+            return CurrentWeatherData::from([
+                'lat' => $lat,
+                'lon' => $lon,
+                'error' => $data,
+                ]);
         }
 
-        if (isset($data->cod) && $data->cod !== '200') {
-            return CurrentWeatherData::from(['error' => 'Error Fetching Data: ' . $data->cod]);
+        if (isset($data->cod) && $data->cod !== 200) {
+            return CurrentWeatherData::from([
+                'lat' => $lat,
+                'lon' => $lon,
+                'error' => 'Error Fetching Data: ' . $data->cod,
+            ]);
         }
 
         return CurrentWeatherData::from([
@@ -92,5 +101,4 @@ class OpenWeatherClient //implements WeatherClient
             'timezone' => $data->timezone ?? null,
         ]);
     }
-
 }
