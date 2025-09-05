@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Data\CurrentWeatherData;
 use Cmfcmf\OpenWeatherMap;
 use Cmfcmf\OpenWeatherMap\Exception as OWMException;
-use Cmfcmf\OpenWeatherMap\NotFoundException as OWMNotFoundException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\HttpFactory;
 
@@ -69,7 +68,7 @@ class OpenWeatherClient implements WeatherClient
                 'lat' => $lat,
                 'lon' => $lon,
                 'error' => $data,
-                ]);
+            ]);
         }
 
         return CurrentWeatherData::from([
