@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Data\CurrentWeatherData;
 use Cmfcmf\OpenWeatherMap;
 use Cmfcmf\OpenWeatherMap\Exception as OWMException;
+use Cmfcmf\OpenWeatherMap\NotFoundException as OWMNotFoundException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\HttpFactory;
 
@@ -69,14 +70,6 @@ class OpenWeatherClient implements WeatherClient
                 'lon' => $lon,
                 'error' => $data,
                 ]);
-        }
-
-        if (isset($data->cod) && $data->cod !== 200) {
-            return CurrentWeatherData::from([
-                'lat' => $lat,
-                'lon' => $lon,
-                'error' => 'Error Fetching Data: ' . $data->cod,
-            ]);
         }
 
         return CurrentWeatherData::from([
