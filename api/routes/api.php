@@ -14,6 +14,6 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/api/users/weather', [WeatherUserController::class, 'index']);
-Route::get('/api/user/{id}/weather', [WeatherUserController::class, 'show']);
+Route::get('/api/users/weather', [WeatherUserController::class, 'index'])->middleware('throttle:user-weather');;
+Route::get('/api/user/{id}/weather', [WeatherUserController::class, 'show'])->middleware('throttle:users-weather');
 
