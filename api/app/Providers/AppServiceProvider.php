@@ -33,11 +33,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        RateLimiter::for('users-weather', fn($r) =>
-            Limit::perMinute(60)->by($r->user()?->id ?? $r->ip())
-        );
-        RateLimiter::for('user-weather', fn($r) =>
-            Limit::perMinute(60)->by(($r->user()?->id ?? $r->ip()).'|user:'.$r->route('id'))
-        );
+        //
     }
 }

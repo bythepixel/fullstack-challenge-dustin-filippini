@@ -15,6 +15,6 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('cache.headers:public;max_age=60;etag')->group(function () {
-    Route::get('/api/users/weather', [WeatherUserController::class, 'index'])->middleware('throttle:user-weather');;
-    Route::get('/api/user/{id}/weather', [WeatherUserController::class, 'show'])->middleware('throttle:users-weather');
+    Route::get('/users/weather', [WeatherUserController::class, 'index'])->middleware('throttle:api');;
+    Route::get('/user/{id}/weather', [WeatherUserController::class, 'show'])->middleware('throttle:api');
 });
