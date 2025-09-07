@@ -2,12 +2,24 @@
 import { getUsersWeather } from "@/api/weather";
 import UsersWeatherTable from "@/components/UsersWeatherTable.vue";
 import WeatherDetailDialog from "@/components/WeatherDetailDialog.vue";
+import { useSmartWeatherPolling } from "@/composables/useSmartWeatherPolling";
 import type { User } from "@/types";
 
 export default {
   components: {
     UsersWeatherTable,
     WeatherDetailDialog,
+  },
+  setup() {
+    const { isPolling, isRefreshing, startSmartPolling, stopPolling } =
+      useSmartWeatherPolling();
+
+    return {
+      isPolling,
+      isRefreshing,
+      startSmartPolling,
+      stopPolling,
+    };
   },
   data(): {
     users: User[];
@@ -22,6 +34,7 @@ export default {
     prevCursor: string | null;
     hasNextPage: boolean;
     hasPrevPage: boolean;
+    lastFetchedAt: string | null;
     pollingInterval: number | null;
     pollingIntervalMs: number;
   } {
@@ -38,16 +51,17 @@ export default {
       prevCursor: null,
       hasNextPage: false,
       hasPrevPage: false,
+      lastFetchedAt: null,
       pollingInterval: null,
       pollingIntervalMs: 600000, // 10 minutes in milliseconds
     };
   },
   async mounted() {
     await this.fetchUsers();
-    this.startPolling();
+    this.startOldPolling();
   },
   beforeUnmount() {
-    this.stopPolling();
+    this.stopOldPolling();
   },
   methods: {
     async fetchUsers() {
@@ -60,7 +74,12 @@ export default {
         });
         console.log("API Response:", data);
         this.users = data.data || data;
+        this.lastFetchedAt = data.fetched_at;
         this.updatePaginationState(data);
+
+        // Check if we might have stale data and start smart polling
+        this.checkForStaleDataAndPoll();
+
         console.log("Users array:", this.users);
       } catch (error) {
         this.error = "Failed to fetch users weather data";
@@ -139,45 +158,71 @@ export default {
         }
       }
     },
-    startPolling(): void {
+    checkForStaleDataAndPoll(): void {
+      // Check if any weather data might be stale (older than 10 minutes)
+      const hasStaleData = this.users.some((user) => {
+        if (!user.weather?.time) return false;
+        const weatherAge = Date.now() - user.weather.time * 1000;
+        return weatherAge > 10 * 60 * 1000; // 10 minutes in milliseconds
+      });
+
+      if (hasStaleData && this.lastFetchedAt) {
+        console.log(
+          "🔍 Detected potentially stale weather data, starting smart polling..."
+        );
+        this.startSmartPolling("/api/users/weather", this.lastFetchedAt, {
+          pollInterval: 30, // 30 seconds
+          maxPollDuration: 300, // 5 minutes
+          onUpdate: (newData) => {
+            console.log("Received fresh data from smart polling");
+            this.users = newData.data || newData;
+            this.lastFetchedAt = newData.fetched_at;
+            this.updatePaginationState(newData);
+          },
+        });
+      }
+    },
+    startOldPolling(): void {
       if (this.pollingInterval) return;
-      
+
       this.pollingInterval = window.setInterval(() => {
         // Only poll if not currently loading to avoid concurrent requests
         if (!this.loading) {
-          console.log('Polling for weather updates...');
+          console.log("Polling for weather updates...");
           this.fetchUsersQuietly();
         }
       }, this.pollingIntervalMs);
-      
-      console.log(`Weather polling started - interval: ${this.pollingIntervalMs / 1000}s`);
+
+      console.log(
+        `Weather polling started - interval: ${this.pollingIntervalMs / 1000}s`
+      );
     },
-    stopPolling(): void {
+    stopOldPolling(): void {
       if (this.pollingInterval) {
         clearInterval(this.pollingInterval);
         this.pollingInterval = null;
-        console.log('Weather polling stopped');
+        console.log("Weather polling stopped");
       }
     },
     async fetchUsersQuietly(): Promise<void> {
       // Fetch without showing loading spinner (for polling)
       const originalLoadingState = this.loading;
       this.error = null;
-      
+
       try {
         const data = await getUsersWeather({
           per_page: this.perPage,
           include: "weather",
         });
-        
+
         // Check if we're still on the first page - only update if so
         if (this.currentPage === 1) {
           this.users = data.data || data;
           this.updatePaginationState(data);
-          console.log('Weather data updated via polling');
+          console.log("Weather data updated via polling");
         }
       } catch (error) {
-        console.warn('Polling update failed:', error);
+        console.warn("Polling update failed:", error);
         // Don't set error state for polling failures to avoid disrupting UX
       }
     },
@@ -187,6 +232,26 @@ export default {
 
 <template>
   <main>
+    <!-- Refresh Status Banner -->
+    <div
+      v-if="isRefreshing"
+      class="bg-blue-50 border-l-4 border-blue-400 p-4 m-8 mb-4"
+    >
+      <div class="flex items-center">
+        <div class="flex">
+          <div class="flex-shrink-0">
+            <i class="pi pi-refresh pi-spin text-blue-400"></i>
+          </div>
+          <div class="ml-3">
+            <p class="text-sm text-blue-700">
+              Weather data is being refreshed in the background. You'll see
+              updated information automatically.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <Card class="p-4 m-8">
       <template #content>
         <UsersWeatherTable
@@ -204,6 +269,15 @@ export default {
       </template>
       <template #footer>
         <div v-if="error" class="text-red-500">{{ error }}</div>
+
+        <!-- Smart Polling Status -->
+        <div
+          v-if="isPolling"
+          class="text-xs text-gray-500 mt-2 flex items-center"
+        >
+          <i class="pi pi-clock mr-1"></i>
+          Checking for weather updates...
+        </div>
       </template>
     </Card>
 

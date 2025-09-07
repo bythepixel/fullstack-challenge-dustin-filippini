@@ -32,6 +32,7 @@ class WeatherUserController extends Controller
         // Convert paginated result to array and add total
         $response = $paginated->toArray();
         $response['total'] = $total;
+        $response['fetched_at'] = now()->toISOString();
 
         return response()->json($response);
     }
@@ -41,6 +42,11 @@ class WeatherUserController extends Controller
      */
     public function show(string $id)
     {
-        return User::find($id, ['id','name','latitude','longitude'])->append('weather');
+        $user = User::find($id, ['id','name','latitude','longitude'])->append('weather');
+        
+        return response()->json([
+            'user' => $user,
+            'fetched_at' => now()->toISOString()
+        ]);
     }
 }
