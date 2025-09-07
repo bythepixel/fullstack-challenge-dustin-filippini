@@ -170,7 +170,7 @@ export default {
         console.log(
           "🔍 Detected potentially stale weather data, starting smart polling..."
         );
-        this.startSmartPolling("/api/users/weather", this.lastFetchedAt, {
+        this.startSmartPolling("api/users/weather", this.lastFetchedAt, {
           pollInterval: 30, // 30 seconds
           maxPollDuration: 300, // 5 minutes
           onUpdate: (newData) => {

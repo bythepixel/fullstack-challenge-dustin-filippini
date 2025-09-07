@@ -1,5 +1,5 @@
 import { ref, onUnmounted, readonly } from "vue";
-import axios from "axios";
+import { api } from "@/api/client";
 
 export interface SmartPollingOptions {
   pollInterval?: number; // seconds between polls (default: 30)
@@ -53,7 +53,7 @@ export function useSmartWeatherPolling() {
         pollCount++;
         console.log(`Polling attempt ${pollCount}/${maxPolls}`);
 
-        const response = await axios.get(url);
+        const response = await api.get(url);
         const newFetchedAt = response.data.fetched_at;
 
         // Check if we have newer data
