@@ -6,6 +6,7 @@ export const api = axios.create({
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",
+    "X-API-Key": import.meta.env.VITE_WEATHER_API_KEY,
   },
 });
 
