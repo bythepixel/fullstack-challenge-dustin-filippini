@@ -17,14 +17,24 @@ class WeatherUserController extends Controller
             'per_page' => 'sometimes|integer|min:1|max:50',
         ]);
 
-        return User::query()
+        $query = User::query()
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
             ->select(['id','name','latitude','longitude'])
             ->orderBy('name')
-            ->orderBy('id')
-            ->cursorPaginate($data['perPage'] ?? 20)
+            ->orderBy('id');
+
+        // Get total count for pagination info
+        $total = $query->count();
+        
+        $paginated = $query->cursorPaginate($data['per_page'] ?? 20)
             ->through(fn (User $user) => $user->append('weather'));
+            
+        // Convert paginated result to array and add total
+        $response = $paginated->toArray();
+        $response['total'] = $total;
+        
+        return response()->json($response);
     }
 
     /**
