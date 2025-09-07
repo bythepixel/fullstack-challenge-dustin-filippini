@@ -42,7 +42,18 @@ class WeatherUserController extends Controller
      */
     public function show(string $id)
     {
-        $user = User::find($id, ['id','name','latitude','longitude'])->append('weather');
+        $user = User::find($id, ['id','name','latitude','longitude']);
+        
+        if (!$user) {
+            return response()->json([
+                'error' => 'User not found'
+            ], 404);
+        }
+        
+        // Only append weather if user has valid coordinates (not null)
+        if (!is_null($user->latitude) && !is_null($user->longitude)) {
+            $user->append('weather');
+        }
         
         return response()->json([
             'user' => $user,
