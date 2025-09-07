@@ -28,16 +28,4 @@ class WeatherCacheHelper
     {
         return self::buildCacheKey('current', $latitude, $longitude);
     }
-
-    /**
-     * Build a cache key for forecast weather data
-     *
-     * @param float $latitude The latitude coordinate
-     * @param float $longitude The longitude coordinate
-     * @return string The formatted cache key
-     */
-    public static function buildForecastWeatherKey(float $latitude, float $longitude): string
-    {
-        return self::buildCacheKey('forecast', $latitude, $longitude);
-    }
 }
