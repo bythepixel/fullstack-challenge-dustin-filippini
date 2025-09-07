@@ -117,19 +117,56 @@ export default {
         const data = await getUsersWeather(params);
         console.log("API Response:", data);
         this.users = data.data || data;
+        this.lastFetchedAt = data.fetched_at;
         this.updatePaginationState(data);
 
         // Update current page number
-        if (direction === "next" && this.hasNextPage) {
+        if (direction === "next") {
           this.currentPage++;
-        } else if (direction === "prev" && this.hasPrevPage) {
+        } else if (direction === "prev") {
           this.currentPage--;
         }
+
+        console.log(`Page updated to: ${this.currentPage}`);
 
         console.log("Users array:", this.users);
       } catch (error) {
         this.error = "Failed to fetch users weather data";
         console.error(error);
+      } finally {
+        this.loading = false;
+      }
+    },
+    async fetchPageWithoutPageUpdate(
+      cursor: string | null,
+      direction: "next" | "prev" = "next"
+    ): Promise<void> {
+      this.loading = true;
+      this.error = null;
+      try {
+        const params: any = {
+          per_page: this.perPage,
+          include: "weather",
+        };
+
+        if (cursor) {
+          params.cursor = cursor;
+        }
+
+        const data = await getUsersWeather(params);
+        console.log("API Response (without page update):", data);
+        this.users = data.data || data;
+        this.lastFetchedAt = data.fetched_at;
+        this.updatePaginationState(data);
+
+        // Don't update currentPage here - it's already updated in handlePageChange
+        console.log(`Data fetched for page: ${this.currentPage}`);
+
+        console.log("Users array:", this.users);
+      } catch (error) {
+        this.error = "Failed to fetch users weather data";
+        console.error(error);
+        throw error; // Re-throw to allow handlePageChange to revert page
       } finally {
         this.loading = false;
       }
@@ -144,18 +181,33 @@ export default {
       this.hasPrevPage = !!data.prev_cursor;
     },
     async handlePageChange(event: any): Promise<void> {
+      console.log('Page change event:', event);
       const newPage = event.page + 1; // PrimeVue uses 0-based indexing
+      
+      console.log(`Changing from page ${this.currentPage} to page ${newPage}`);
+      console.log('hasNextPage:', this.hasNextPage, 'hasPrevPage:', this.hasPrevPage);
+      console.log('nextCursor:', this.nextCursor, 'prevCursor:', this.prevCursor);
 
-      if (newPage > this.currentPage) {
-        // Going forward
-        if (this.hasNextPage) {
-          await this.fetchPage(this.nextCursor, "next");
+      // Update current page immediately for UI responsiveness
+      const oldPage = this.currentPage;
+      this.currentPage = newPage;
+
+      try {
+        if (newPage > oldPage) {
+          // Going forward
+          if (this.hasNextPage && this.nextCursor) {
+            await this.fetchPageWithoutPageUpdate(this.nextCursor, "next");
+          }
+        } else if (newPage < oldPage) {
+          // Going backward
+          if (this.hasPrevPage && this.prevCursor) {
+            await this.fetchPageWithoutPageUpdate(this.prevCursor, "prev");
+          }
         }
-      } else if (newPage < this.currentPage) {
-        // Going backward
-        if (this.hasPrevPage) {
-          await this.fetchPage(this.prevCursor, "prev");
-        }
+      } catch (error) {
+        // Revert page on error
+        this.currentPage = oldPage;
+        throw error;
       }
     },
     checkForStaleDataAndPoll(): void {
