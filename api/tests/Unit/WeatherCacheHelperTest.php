@@ -217,10 +217,12 @@ class WeatherCacheHelperTest extends TestCase
         $currentKey2 = WeatherCacheHelper::buildCacheKey('current', $lat, $lon);
         $this->assertEquals($currentKey1, $currentKey2, 'Current weather methods should produce same result');
 
-        // Test forecast weather key
-        $forecastKey1 = WeatherCacheHelper::buildForecastWeatherKey($lat, $lon);
-        $forecastKey2 = WeatherCacheHelper::buildCacheKey('forecast', $lat, $lon);
-        $this->assertEquals($forecastKey1, $forecastKey2, 'Forecast weather methods should produce same result');
+        // Test that the generic method can be used for other types
+        $forecastKey = WeatherCacheHelper::buildCacheKey('forecast', $lat, $lon);
+        $this->assertEquals('weather:forecast:40.7128:-74.006', $forecastKey);
+        
+        // Verify they produce different results for different types
+        $this->assertNotEquals($currentKey1, $forecastKey, 'Different types should produce different keys');
     }
 
     /**
