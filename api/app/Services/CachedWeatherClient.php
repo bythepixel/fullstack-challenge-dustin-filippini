@@ -32,7 +32,7 @@ class CachedWeatherClient implements WeatherClient
         
         // If we have cached data
         if ($cachedData instanceof CurrentWeatherData) {
-            $dataAge = $timestamp ? now()->diffInSeconds($timestamp) : PHP_INT_MAX;
+            $dataAge = $timestamp ? abs(now()->diffInSeconds($timestamp)) : PHP_INT_MAX;
             
             // Data is fresh (< 10 minutes) - return immediately
             if ($dataAge < $this->cacheTtl) {
