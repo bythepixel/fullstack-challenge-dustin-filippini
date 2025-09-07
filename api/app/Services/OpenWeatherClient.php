@@ -7,17 +7,16 @@ use Cmfcmf\OpenWeatherMap;
 use Cmfcmf\OpenWeatherMap\Exception as OWMException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\HttpFactory;
+use stdClass;
 
 class OpenWeatherClient implements WeatherClient
 {
     private string $apiKey;
     private string $units;
-    private int $ttl;
 
     public function __construct() {
         $this->apiKey = config('weather.openweather.api_key');
         $this->units = config('weather.units');
-        $this->ttl = config('weather.ttl', 600);
     }
 
     /**
@@ -27,7 +26,7 @@ class OpenWeatherClient implements WeatherClient
      */
     private function createOpenWeatherMapClient(): OpenWeatherMap
     {
-        return new OpenWeatherMap($this->apiKey, new Client(), new HttpFactory(), app('cache.psr6'), $this->ttl);
+        return new OpenWeatherMap($this->apiKey, new Client(), new HttpFactory());
     }
 
     /**
@@ -35,13 +34,13 @@ class OpenWeatherClient implements WeatherClient
      *
      * @param float $lat
      * @param float $lon
-     * @return string|OpenWeatherMap\CurrentWeather
+     * @return stdClass|string
      */
-    public function getCurrentRaw(float $lat, float $lon): string|OpenWeatherMap\CurrentWeather
+    public function getCurrentRaw(float $lat, float $lon): stdClass|string
     {
         $owm = $this->createOpenWeatherMapClient();
         try {
-            return $owm->getRawWeatherData(['lat' => $lat, 'lon' => $lon], $this->units, 'en', null, 'json');
+            return json_decode($owm->getRawWeatherData(['lat' => $lat, 'lon' => $lon], $this->units, 'en', null, 'json'));
         } catch (OWMException $e) {
             // OpenWeatherMap Exception
             return $e->getMessage();
@@ -60,39 +59,39 @@ class OpenWeatherClient implements WeatherClient
      */
     public function getCurrentByLatLon(float $lat, float $lon): CurrentWeatherData
     {
-        $json = $this->getCurrentRaw($lat, $lon);
-        $data = json_decode($json);
+        $raw = $this->getCurrentRaw($lat, $lon);
 
-        if (is_string($data)) {
+        if (is_string($raw)) {
+            // Handle error
             return CurrentWeatherData::from([
                 'lat' => $lat,
                 'lon' => $lon,
-                'error' => $data,
+                'error' => $raw,
             ]);
         }
 
         return CurrentWeatherData::from([
             'lat' => $lat,
             'lon' => $lon,
-            'location' => $data->name ?? null,
-            'country' => $data->sys->country ?? null,
-            'temp' => $data->main->temp ?? null,
-            'weather_id' => $data->weather[0]->id ?? null,
-            'weather_main' => $data->weather[0]->main ?? null,
-            'weather_description' => $data->weather[0]->description ?? null,
-            'weather_icon' => $data->weather[0]->icon ?? null,
-            'feels_like' => $data->main->feels_like ?? null,
-            'pressure' => $data->main->pressure ?? null,
-            'humidity' => $data->main->humidity ?? null,
-            'visibility' => $data->visibility ?? null,
-            'wind_speed' => $data->wind->speed ?? null,
-            'wind_deg' => $data->wind->deg ?? null,
-            'wind_gust' => $data->wind->gust ?? null,
-            'cloudiness' => $data->clouds->all ?? null,
-            'sunrise' => $data->sys->sunrise ?? null,
-            'sunset' => $data->sys->sunset ?? null,
-            'time' => $data->dt ?? null,
-            'timezone' => $data->timezone ?? null,
+            'location' => $raw->name ?? null,
+            'country' => $raw->sys->country ?? null,
+            'temp' => $raw->main->temp ?? null,
+            'weather_id' => $raw->weather[0]->id ?? null,
+            'weather_main' => $raw->weather[0]->main ?? null,
+            'weather_description' => $raw->weather[0]->description ?? null,
+            'weather_icon' => $raw->weather[0]->icon ?? null,
+            'feels_like' => $raw->main->feels_like ?? null,
+            'pressure' => $raw->main->pressure ?? null,
+            'humidity' => $raw->main->humidity ?? null,
+            'visibility' => $raw->visibility ?? null,
+            'wind_speed' => $raw->wind->speed ?? null,
+            'wind_deg' => $raw->wind->deg ?? null,
+            'wind_gust' => $raw->wind->gust ?? null,
+            'cloudiness' => $raw->clouds->all ?? null,
+            'sunrise' => $raw->sys->sunrise ?? null,
+            'sunset' => $raw->sys->sunset ?? null,
+            'time' => $raw->dt ?? null,
+            'timezone' => $raw->timezone ?? null,
         ]);
     }
 }

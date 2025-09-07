@@ -12,7 +12,6 @@ class WeatherUserController extends Controller
      */
     public function index()
     {
-        // TODO: Probably put this into a Form Request later
         $data = request()->validate([
             'per_page' => 'sometimes|integer|min:1|max:50',
         ]);
@@ -26,14 +25,14 @@ class WeatherUserController extends Controller
 
         // Get total count for pagination info
         $total = $query->count();
-        
+
         $paginated = $query->cursorPaginate($data['per_page'] ?? 20)
             ->through(fn (User $user) => $user->append('weather'));
-            
+
         // Convert paginated result to array and add total
         $response = $paginated->toArray();
         $response['total'] = $total;
-        
+
         return response()->json($response);
     }
 
